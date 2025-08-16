@@ -1,0 +1,25 @@
+{
+  "name": "expo-aa-demo",
+  "private": true,
+  "version": "0.1.0",
+  "main": "expo/AppEntry.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@w3bsauce/aa-rn": "*",
+    "expo": "~53.0.20",
+    "react": "19.1.1",
+    "react-native": "0.81.0",
+    "react-native-get-random-values": "^1.11.0",
+    "react-native-keychain": "^10.0.0",
+    "viem": "^2.33.3"
+  },
+  "devDependencies": {
+    "babel-preset-expo": "^13.2.3",
+    "typescript": "^5.9.2"
+  }
+}

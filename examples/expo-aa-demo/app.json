@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "expo-aa-demo",
+    "slug": "expo-aa-demo",
+    "scheme": "expoaa",
+    "sdkVersion": "51.0.0",
+    "android": { "package": "com.w3bsauce.expoaademos" },
+    "ios": { "bundleIdentifier": "com.w3bsauce.expoaademos" }
+  }
+}

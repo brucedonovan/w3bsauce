@@ -1,10 +1,10 @@
 import { W3bConnector, W3bConnectorId } from '@w3bsauce/core/bin/types';
 
 declare const window: any;
-const ethereum = window.ethereum;
+const ethereum = typeof window !== 'undefined' ? window.ethereum : undefined;
 const connectorId = W3bConnectorId.metamask;
 
-const isMetaMask = ethereum.isMetaMask;
+const isMetaMask = ethereum?.isMetaMask;
 
 const switchEthereumChain = (chainIdAsHex: string) =>
   ethereum.request({

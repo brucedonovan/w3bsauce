@@ -3,18 +3,34 @@
 import React, { useEffect } from "react";
 import { W3bContext } from "@w3bsauce/react";
 import { W3bConnectorId } from "@w3bsauce/core/bin/types";
-import metamask from "@w3bsauce/metamask";
-
-import walletconnect from "@w3bsauce/walletconnect";
 import settings from "../w3bsauce.config";
 
 const W3bExampleComponent = () => {
   const { w3bState , w3bFunctions } = React.useContext(W3bContext);
+  const [metamask, setMetamask] = React.useState(null);
+  const [walletconnect, setWalletConnect] = React.useState(null);
 
-  // Example of using a w3bSauce config file.
+  // Apply base config once (without defaultConnection to avoid SSR imports)
   useEffect(() => {
     w3bFunctions.updateConfig(settings);
   }, []); // only do this once on load
+
+  // Dynamically import metamask only on the client to avoid SSR window usage
+  useEffect(() => {
+    import("@w3bsauce/metamask").then((m) => setMetamask(m && (m.default || m)));
+  }, []);
+
+  // After metamask is available, set it as defaultConnection (client-only)
+  useEffect(() => {
+    if (metamask) {
+      w3bFunctions.updateConfig({ ...settings, defaultConnection: metamask });
+    }
+  }, [metamask]);
+
+  // Dynamically import walletconnect only on the client as well
+  useEffect(() => {
+    import("@w3bsauce/walletconnect").then((m) => setWalletConnect(m && (m.default || m)));
+  }, []);
 
   useEffect(() => {
     w3bState.diagnostics ? console.log(w3bState.diagnostics): console.log('diagnostic ok') ;
@@ -41,8 +57,9 @@ const W3bExampleComponent = () => {
       )}
       <div>
         <button
-          onClick={() => { console.log(metamask) ; w3bFunctions.activate(metamask) }}
+          onClick={() => { if (metamask) w3bFunctions.activate(metamask) }}
           disabled={
+            !metamask ||
             w3bState.activeConnector === W3bConnectorId.metamask ||
             w3bState.activatingConnector === W3bConnectorId.metamask
           }
@@ -51,11 +68,11 @@ const W3bExampleComponent = () => {
         </button>
 
         {w3bState.activeConnector === W3bConnectorId.walletconnect ? (
-          <button onClick={() => walletconnect.provider.disconnect()}>
+          <button onClick={() => walletconnect && walletconnect.provider && walletconnect.provider.disconnect && walletconnect.provider.disconnect()}>
             Disconnect from walletconnect
           </button>
         ) : (
-          <button onClick={() => w3bFunctions.activate(walletconnect)}>
+          <button onClick={() => walletconnect && w3bFunctions.activate(walletconnect)}>
             Connect to WalletConnect
           </button>
         )}

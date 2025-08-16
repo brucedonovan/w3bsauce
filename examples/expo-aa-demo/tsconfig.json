@@ -1,0 +1,1 @@
+{ "compilerOptions": { "target": "ESNext", "module": "ESNext", "jsx": "react-jsx", "jsxImportSource": "react", "strict": true, "skipLibCheck": true, "moduleResolution": "Bundler", "resolveJsonModule": true, "allowJs": false, "types": ["react", "react-native"], "lib": ["ESNext"], "baseUrl": "." }, "include": ["**/*.ts", "**/*.tsx"], "exclude": ["node_modules", "dist"] }

@@ -39,9 +39,11 @@ const _handleChainChanged = (chainId: string) => {
   _w3bSubjects.diagnostics$.next(`Network changed: ${chainId}`);
 
   // We recommend reloading the page unless you have good reason not to.
-  _w3bSubjects.config$.subscribe(
-    (x) => x.reloadOnNetworkChange && window.location.reload()
-  );
+  _w3bSubjects.config$.subscribe((x) => {
+    if (x.reloadOnNetworkChange && typeof window !== "undefined") {
+      window.location.reload();
+    }
+  });
 };
 
 const _handleMessage = (message: ProviderMessage) => {

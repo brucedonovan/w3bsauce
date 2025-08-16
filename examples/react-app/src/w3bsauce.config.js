@@ -1,4 +1,4 @@
-import metamask from "@w3bsauce/metamask";
+// SSR-safe base config. Do not import browser-only connectors here.
 
 const settings = {
   inactiveConnectionListener: true, // listen the window.ethereum events even if not connected.
@@ -14,7 +14,8 @@ const settings = {
 
   reloadOnNetworkChange: false,
   
-  defaultConnection: metamask,
+  // IMPORTANT: Set in client code after dynamic import of a connector
+  defaultConnection: undefined,
   autoConnect: true,
 }
 
