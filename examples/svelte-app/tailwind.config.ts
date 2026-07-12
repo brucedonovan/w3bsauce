@@ -1,4 +1,3 @@
-import aspectRatio from '@tailwindcss/aspect-ratio';
 import type { Config } from 'tailwindcss';
 
 export default {
@@ -8,5 +7,5 @@ export default {
 		extend: {}
 	},
 
-	plugins: [aspectRatio]
+	plugins: []
 } satisfies Config;
