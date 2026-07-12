@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@w3bsauce/aa": "workspace:*",
     "@w3bsauce/coinbase": "workspace:*",
     "@w3bsauce/core": "workspace:*",
     "@w3bsauce/injected": "workspace:*",

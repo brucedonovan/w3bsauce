@@ -3588,7 +3588,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@w3bsauce/aa@workspace:packages/aa":
+"@w3bsauce/aa@workspace:*, @w3bsauce/aa@workspace:packages/aa":
   version: 0.0.0-use.local
   resolution: "@w3bsauce/aa@workspace:packages/aa"
   dependencies:
@@ -10795,6 +10795,7 @@ __metadata:
     "@types/node": "npm:^22"
     "@types/react": "npm:^19"
     "@types/react-dom": "npm:^19"
+    "@w3bsauce/aa": "workspace:*"
     "@w3bsauce/coinbase": "workspace:*"
     "@w3bsauce/core": "workspace:*"
     "@w3bsauce/injected": "workspace:*"

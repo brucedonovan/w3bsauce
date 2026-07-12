@@ -107,7 +107,7 @@ const result = await sendCallsWithFallback(walletClient, provider, [
 
 ## Examples
 
-- `examples/react-app` — Next.js + EIP-6963 wallet picker + chain switching
+- `examples/react-app` — Next.js + EIP-6963 wallet picker + chain switching + SIWE + EIP-5792 batch demo
 - `examples/simple-web` — Vanilla JavaScript
 - `examples/svelte-app` — SvelteKit integration
 
