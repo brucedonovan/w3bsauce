@@ -1,25 +1,43 @@
 {
   "name": "@w3bsauce/core",
-  "version": "0.0.2",
-  "main": "./bin/index.js",
-  "description": "",
-  "repository": "https://github.com/w3bsauce/core.git",
+  "version": "0.1.0",
+  "description": "Framework-agnostic reactive web3 core powered by viem and RxJS",
+  "repository": "https://github.com/w3bsauce/w3bsauce",
   "author": "brucedonovan <bruce.donovan@gmail.com>",
   "license": "MIT",
-  "private": true,
+  "sideEffects": false,
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "compile": "npx tsc -b",
-    "watch": "npx tsc -b -w"
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "compile": "tsup",
+    "test": "vitest run",
+    "watch": "tsup --watch"
   },
   "dependencies": {
-    "rxjs": "^7.5.2"
-  },
-  "devDependencies": {
-    "@types/node": "^17.0.15"
+    "rxjs": "^7.8.1"
   },
   "peerDependencies": {
-    "ethers": "*",
-    "viem": "*",
-    "web3": "*"
+    "viem": ">=2.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "viem": "^2.21.54",
+    "vitest": "^2.1.8"
   }
 }

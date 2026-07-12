@@ -1,19 +1,13 @@
-import { W3bConfig } from "@w3bsauce/core/bin/types";
-import metamask from "@w3bsauce/metamask";
+import type { W3bConfig } from "@w3bsauce/core";
+import { mainnet, sepolia, base } from "viem/chains";
 
-const settings: W3bConfig = {
-  inactiveConnectionListener: true, // listen the window.ethereum events even if not connected.
-  suppressNetworkConnection: false, // no fallback network
-  useEip1193Bridge: false,
-  defaultNetwork: 1,
-  supportedNetworks: [1, 4],
-  customNetworkProvider: undefined,
-  showDiagnostics: false,
-
-  reloadOnNetworkChange:false,
-  
-  defaultConnection: metamask,
-  autoConnect: true,
-}
+const settings: Partial<W3bConfig> = {
+  autoConnect: false,
+  persistConnection: true,
+  defaultChainId: mainnet.id,
+  chains: [mainnet, sepolia, base],
+  showDiagnostics: true,
+  reloadOnNetworkChange: false,
+};
 
 export default settings;

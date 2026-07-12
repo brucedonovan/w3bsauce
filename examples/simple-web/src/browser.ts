@@ -1,103 +1,61 @@
-import { ethers } from "ethers";
+import { w3bStore } from "@w3bsauce/core";
+import { metaMask } from "@w3bsauce/metamask";
+import { discoverInjectedConnectors } from "@w3bsauce/injected";
 
-import { w3bFunctions, w3bObservables } from "@w3bsauce/core";
-import metamask from "@w3bsauce/metamask";
-
-// import walletconnect from "@w3bsauce/walletconnect";
-
-import type { W3bConnector, W3bConfig, W3bFunctions } from "@w3bsauce/core/bin/types";
-
-import settings from './w3bsauce.config';
-
-declare const window: any;
-
-const chainIdObserver = {
-  next(x: any) {
-    document.getElementById("noteDiv")!.innerHTML = `ChainId${x}`;
-  },
-  error(err: Error) {
-    console.error("something wrong occurred: " + err);
-  },
-  // complete() { console.log('done');}
+declare const window: Window & {
+  w3b: typeof w3bStore;
+  connectMetaMask: () => Promise<unknown>;
+  discoverWallets: () => Promise<unknown>;
 };
 
-w3bObservables.chainId.subscribe(chainIdObserver);
-w3bObservables.chainId.subscribe((_chainId: number | undefined) =>
-  console.log("chainId: ", _chainId)
-);
-w3bObservables.accounts.subscribe((_accounts: string[]) =>
-  console.log("accounts are: ", _accounts)
-);
-w3bObservables.activeConnector.subscribe((_connectorId: string | undefined) =>
-  console.log("active: ", _connectorId)
-);
-w3bObservables.activatingConnector.subscribe((_connectorId: string | undefined) =>
-  console.log("activating: ", _connectorId)
-);
-
-// handling networkProvider change example
-w3bObservables.networkProvider?.subscribe(
-  async (_networkProvider: ethers.providers.BaseProvider) =>
-    _networkProvider &&
-    console.log(
-      "networkProvider chainId",
-      (await _networkProvider.getNetwork()).chainId
-    )
-);
-
-// handling provider change example
-w3bObservables.provider?.subscribe(
-  async (_provider: ethers.providers.Web3Provider) =>
-    _provider &&
-    console.log("provider chainId", (await _provider.getNetwork()).chainId)
-);
-
-// handling an error event example
-w3bObservables.error.subscribe((x: any) => {
-  console.log(x.code, x.message);
-  window.alert(x.message);
-});
-
-// EXAMPLE: handling diagnostics
-w3bObservables.diagnostics.subscribe((x: string) => {
-  console.log(x);
-});
-
-// EXAMPLE: Handling an active connection
-w3bObservables.activeConnector?.subscribe((x) => {
-  if (x) {
-    console.log("CONNECTED:", x);
-    document.getElementById("connectedButton")!.removeAttribute("disabled");
-    document.getElementById("connectedDiv")!.innerHTML = `Connected to:  ${x}`;
-    document.getElementById(
-      "activeWalletDiv"
-    )!.innerHTML = `Is wallet connected: ${!!x}`;
-  } else {
-    console.log("not connected");
-    document.getElementById("connectedDiv")!.style.display = "none";
-    document.getElementById(
-      "activeWalletDiv"
-    )!.innerHTML = `Is wallet connected: ${!!x}`;
+// Subscribe to state changes
+w3bStore.subscribe((state) => {
+  console.log("w3bsauce state:", state.status, state.address, state.chainId);
+  const el = document.getElementById("status");
+  if (el) {
+    el.textContent = state.address
+      ? `Connected: ${state.address} (chain ${state.chainId})`
+      : "Not connected";
   }
 });
 
-// EXAMPLE: Handling activating connection!
-w3bObservables.activatingConnector?.subscribe((x) => {
-  x && console.log("CONNECTING TO.....", x);
+w3bStore.observables.diagnostics.subscribe((msg) => console.log("[diag]", msg));
+w3bStore.observables.error.subscribe((err) => console.error("[error]", err));
+
+// Expose on window for console testing
+window.w3b = w3bStore;
+window.connectMetaMask = () => w3bStore.connect(metaMask());
+window.discoverWallets = async () => {
+  const connectors = await discoverInjectedConnectors();
+  console.log("Discovered wallets:", connectors.map((c) => c.name));
+  return connectors;
+};
+
+// Wire up buttons
+document.getElementById("connectBtn")?.addEventListener("click", () => {
+  w3bStore.connect(metaMask());
 });
 
+document.getElementById("disconnectBtn")?.addEventListener("click", () => {
+  w3bStore.disconnect();
+});
 
-// EXMAPLE use config in an external file:
-w3bFunctions.updateConfig( settings );
-// EXAMPLE change ONE config setting the w3bconfig: 
-w3bFunctions.updateConfig( { useEip1193Bridge:false } as W3bConfig);
-
-// EXAMPLE setting the W3bConnector to Metamask package (imported up top):
-const selectedW3bConnector: W3bConnector = metamask;
-
-// EXAMPLE: Add all w3bfunctions and customProviderFunctions to the global window state
-(window as W3bFunctions).activate = () =>
-  w3bFunctions.activate(selectedW3bConnector);
-w3bObservables.providerFunctions.subscribe((fns: any) => {
-  window.providerFunctions = { ...fns };
+document.getElementById("discoverBtn")?.addEventListener("click", async () => {
+  const connectors = await discoverInjectedConnectors();
+  const list = document.getElementById("walletList");
+  if (list) {
+    list.innerHTML = connectors
+      .map(
+        (c) =>
+          `<button data-id="${c.id}" class="wallet-btn">${c.name}</button>`,
+      )
+      .join("");
+    list.querySelectorAll(".wallet-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = (btn as HTMLElement).dataset.id;
+        const connector = connectors.find((c) => c.id === id);
+        if (connector) w3bStore.connect(connector);
+      });
+    });
+  }
 });

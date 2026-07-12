@@ -1,20 +1,40 @@
 {
   "name": "@w3bsauce/react",
-  "version": "0.0.2",
-  "main": "./bin/index.js",
-  "repository": "https://github.com/w3bsauce/react.git",
-  "author": "brucedonovan",
+  "version": "0.1.0",
+  "description": "React hooks and provider for w3bsauce",
   "license": "MIT",
-  "private": true,
+  "sideEffects": false,
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "compile": "npx tsc -b",
-    "watch": "npx tsc -b -w"
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "compile": "tsup"
   },
   "dependencies": {
-    "@w3bsauce/core": "../core",
-    "react": "^18.3.1"
+    "@w3bsauce/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "viem": ">=2.0.0"
   },
   "devDependencies": {
-    "@types/react": "^17.0.39"
+    "@types/react": "^19.0.0",
+    "react": "^19.0.0",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "viem": "^2.21.54"
   }
 }

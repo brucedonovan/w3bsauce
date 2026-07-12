@@ -1,16 +1,20 @@
 {
-  "name": "simpleWeb",
-  "version": "0.0.2",
+  "name": "simple-web",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node esbuild.config.js -w"
+    "start": "node esbuild.config.js -w",
+    "build": "node esbuild.config.js"
   },
   "dependencies": {
-    "@w3bsauce/core": "../../packages/core",
-    "@w3bsauce/metamask": "../../connectors/metamask"
+    "@w3bsauce/core": "workspace:*",
+    "@w3bsauce/injected": "workspace:*",
+    "@w3bsauce/metamask": "workspace:*",
+    "viem": "^2.21.54"
   },
   "devDependencies": {
+    "esbuild": "^0.24.0",
     "esbuild-serve": "^1.0.1"
   }
 }

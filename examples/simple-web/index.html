@@ -1,43 +1,32 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <title>w3bsauce</title>
+    <meta charset="UTF-8" />
+    <title>w3bsauce — Vanilla JS Demo</title>
     <script defer src="dist/browser.js"></script>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 600px; margin: 2rem auto; padding: 0 1rem; }
+      button { margin: 0.25rem; padding: 0.5rem 1rem; cursor: pointer; }
+      #status { padding: 1rem; background: #f0f0f0; border-radius: 8px; margin: 1rem 0; }
+      .wallet-btn { display: block; width: 100%; margin: 0.25rem 0; }
+    </style>
   </head>
+  <body>
+    <h1>w3bsauce Demo</h1>
+    <p>Framework-agnostic reactive web3 — vanilla JavaScript</p>
 
-  <body
-    style="
-      background-image: url('https://user-images.githubusercontent.com/5603206/153614570-2a6f817c-fe12-4c14-b9d3-a79c170485ab.gif');
-      background-repeat: no-repeat;
-      background-size: 100%
-    "
-  >
-    <h1>W3b Connect</h1>
-    <div>
-      <a href="https://eips.ethereum.org/EIPS/eip-1193" target="_blank">
-        EIP-1193</a
-      >
-    </div>
-
-    <div id="noteDiv"></div>
-
-    <div id="activeWalletDiv">Is wallet connected? ????</div>
+    <div id="status">Not connected</div>
 
     <div>
-      <button
-        onclick="window.providerFunctions.switchEthereumChain('0x4')"
-        id="connectedButton"
-      >
-        Request network changes
-      </button>
+      <button id="connectBtn">Connect MetaMask</button>
+      <button id="disconnectBtn">Disconnect</button>
+      <button id="discoverBtn">Discover Wallets (EIP-6963)</button>
     </div>
 
-    <div>
-      <button onclick="window.activate()">Activate metamask</button>
-    </div>
+    <div id="walletList"></div>
 
-    <div id="connectedDiv"></div>
-
-    <div id="connectingDiv"></div>
+    <p style="font-size: 0.85rem; color: #666;">
+      Open console: <code>window.w3b</code>, <code>window.connectMetaMask()</code>, <code>window.discoverWallets()</code>
+    </p>
   </body>
 </html>

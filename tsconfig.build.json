@@ -1,9 +1,4 @@
 {
-  "compilerOptions": {
-    "declaration": true,
-    "module": "commonjs",
-    "resolveJsonModule": true,
-    "target": "esnext",
-  },
-  "exclude": ["**/*.test.ts", "**/lib"]
+  "extends": "./tsconfig.base.json",
+  "exclude": ["**/*.test.ts", "**/dist", "**/node_modules"]
 }

@@ -1,23 +1,26 @@
 {
   "name": "w3bsauce",
   "packageManager": "yarn@4.5.1",
-  "version": "0.0.0",
-  "scripts": {
-    "clean": "npx lerna clean --yes",
-    "repair": "npx lerna repair",
-    "lint": "yarn run eslint --ext .ts,.tsx .",
-    "compile": "npx lerna run compile",
-    "build": "npx lerna run build",
-    "build+compile": "npx lerna run build,compile",
-    "dev": "npx lerna run dev --stream",
-    "startdev": "npx lerna run watch"
-  },
+  "version": "0.1.0",
+  "private": true,
   "workspaces": [
     "packages/*",
     "connectors/*",
     "examples/*"
   ],
+  "scripts": {
+    "build": "turbo run build --filter='@w3bsauce/*'",
+    "dev": "turbo run dev",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "turbo run lint",
+    "clean": "turbo run clean && rm -rf node_modules/.cache"
+  },
   "devDependencies": {
-    "lerna": "^8.1.9"
+    "lerna": "^8.1.9",
+    "tsup": "^8.3.5",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
   }
 }

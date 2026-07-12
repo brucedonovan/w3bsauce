@@ -1,16 +1,34 @@
 {
   "name": "@w3bsauce/metamask",
-  "version": "0.0.2",
-  "description": "Metamask W3bConnector",
-  "private": true,
-  "main": "./bin/index.js",
-  "dependencies": {
-    "@w3bsauce/core": "../../packages/core"
+  "version": "0.1.0",
+  "description": "MetaMask preset connector for w3bsauce (EIP-6963)",
+  "license": "MIT",
+  "sideEffects": false,
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "compile": "npx tsc -b",
-    "watch": "npx tsc -b -w"
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "compile": "tsup"
   },
-  "author": "",
-  "license": "ISC"
+  "dependencies": {
+    "@w3bsauce/core": "workspace:*",
+    "@w3bsauce/injected": "workspace:*"
+  },
+  "devDependencies": {
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2"
+  }
 }
