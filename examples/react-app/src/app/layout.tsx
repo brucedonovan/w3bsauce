@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { W3bExampleComponent } from "../components/W3bExampleComponent";
+// w3bsauce: the Providers client component wraps the app in <W3bProvider>.
+import { Providers } from "./providers";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -27,8 +28,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <W3bExampleComponent />
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );
