@@ -1,0 +1,38 @@
+{
+  "name": "@w3bsauce/base-account",
+  "version": "0.1.0",
+  "description": "Base Account connector for w3bsauce",
+  "license": "MIT",
+  "sideEffects": false,
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "compile": "tsup"
+  },
+  "dependencies": {
+    "@base-org/account": "^2.5.7",
+    "@w3bsauce/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "viem": ">=2.0.0"
+  },
+  "devDependencies": {
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "viem": "^2.21.54"
+  }
+}

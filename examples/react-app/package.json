@@ -10,11 +10,13 @@
   },
   "dependencies": {
     "@w3bsauce/aa": "workspace:*",
+    "@w3bsauce/base-account": "workspace:*",
     "@w3bsauce/coinbase": "workspace:*",
     "@w3bsauce/core": "workspace:*",
     "@w3bsauce/injected": "workspace:*",
     "@w3bsauce/metamask": "workspace:*",
     "@w3bsauce/react": "workspace:*",
+    "@w3bsauce/safe": "workspace:*",
     "@w3bsauce/siwe": "workspace:*",
     "@w3bsauce/walletconnect": "workspace:*",
     "next": "15.0.3",

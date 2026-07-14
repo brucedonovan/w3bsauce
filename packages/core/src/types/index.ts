@@ -115,6 +115,9 @@ export enum W3bConnectorId {
   walletconnect = 'walletconnect',
   injected = 'injected',
   coinbase = 'coinbase',
+  safe = 'safe',
+  baseAccount = 'baseAccount',
+  privy = 'privy',
 }
 
 export type { EIP1193Provider } from './eip1193'

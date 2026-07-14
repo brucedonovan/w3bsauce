@@ -13,6 +13,8 @@ import { discoverInjectedConnectors } from "@w3bsauce/injected";
 import { metaMask } from "@w3bsauce/metamask";
 import { walletConnect } from "@w3bsauce/walletconnect";
 import { coinbaseWallet } from "@w3bsauce/coinbase";
+import { baseAccount } from "@w3bsauce/base-account";
+import { safe } from "@w3bsauce/safe";
 import type { EIP1193Provider, W3bConnector } from "@w3bsauce/core";
 import { mainnet, sepolia, base } from "viem/chains";
 import { useSiwe } from "@w3bsauce/siwe/react";
@@ -212,16 +214,38 @@ export default function Home() {
         ? [walletConnect({ projectId: WC_PROJECT_ID, chains: [1, 8453] })]
         : []),
       coinbaseWallet({ appName: "w3bsauce Demo" }),
+      baseAccount({ appName: "w3bsauce Demo", appChainIds: [1, 11155111, 8453] }),
+      safe(),
     ],
     [],
   );
 
+  const [availableConnectors, setAvailableConnectors] = useState<W3bConnector[]>(staticConnectors);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all(
+      staticConnectors.map(async (connector) => {
+        if (!connector.isAvailable) return connector;
+        const available = await connector.isAvailable();
+        return available ? connector : null;
+      }),
+    ).then((results) => {
+      if (!cancelled) {
+        setAvailableConnectors(results.filter((connector): connector is W3bConnector => connector !== null));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [staticConnectors]);
+
   const allConnectors = useMemo(
     () => [
       ...connectors.filter((c) => !staticConnectors.some((s) => s.id === c.id)),
-      ...staticConnectors,
+      ...availableConnectors,
     ],
-    [connectors, staticConnectors],
+    [connectors, availableConnectors],
   );
 
   async function handleDisconnect() {

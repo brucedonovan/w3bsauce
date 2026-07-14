@@ -50,6 +50,9 @@ flowchart TB
     MM[MetaMask]
     WC[WalletConnect v2]
     CB[Coinbase Wallet]
+    Safe[Safe Apps]
+    BA[Base Account]
+    Privy[Privy]
     Emb[Embedded / Passkey]
   end
 
@@ -239,12 +242,25 @@ React hook: `useSiwe(config)` — see `examples/react-app` for a full client + A
 
 ### Embedded & Passkey Wallets
 
-Adapter slot for Privy, Web3Auth, Magic, and other embedded providers:
+First-party Privy connector with React helpers, plus a generic adapter for Web3Auth, Magic, and others:
+
+```ts
+import { privy } from '@w3bsauce/privy'
+import { createPrivyAdapter } from '@w3bsauce/privy/react'
+import { usePrivy, useWallets } from '@privy-io/react-auth'
+
+const privyState = usePrivy()
+const { wallets } = useWallets()
+const connector = privy(createPrivyAdapter(privyState, wallets))
+await store.connect(connector)
+```
+
+For other embedded providers, use the generic wrapper:
 
 ```ts
 import { createEmbeddedConnector } from '@w3bsauce/embedded'
 
-const connector = createEmbeddedConnector(myPrivyProvider)
+const connector = createEmbeddedConnector(myWeb3AuthProvider)
 await store.connect(connector)
 ```
 
@@ -288,6 +304,9 @@ const wagmiConnectors = w3bConnectorsToWagmi([metaMask(), coinbaseWallet()])
 | `@w3bsauce/metamask` | MetaMask preset (targets `io.metamask` rdns) |
 | `@w3bsauce/walletconnect` | WalletConnect v2 / Reown |
 | `@w3bsauce/coinbase` | Coinbase Wallet SDK |
+| `@w3bsauce/safe` | Safe Apps SDK (for dApps running inside Safe) |
+| `@w3bsauce/base-account` | Base Account smart wallet SDK |
+| `@w3bsauce/privy` | Privy embedded wallet (adapter + React helpers) |
 
 All connectors implement the same `W3bConnector` interface:
 
