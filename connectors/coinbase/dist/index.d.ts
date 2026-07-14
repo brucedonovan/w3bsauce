@@ -7,4 +7,4 @@ interface CoinbaseWalletOptions {
 }
 declare function coinbaseWallet(options: CoinbaseWalletOptions): W3bConnector;
 
-export { type CoinbaseWalletOptions, coinbaseWallet, coinbaseWallet as default };
+export { type CoinbaseWalletOptions, coinbaseWallet };

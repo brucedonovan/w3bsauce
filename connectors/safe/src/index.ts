@@ -69,5 +69,3 @@ export function safe(options: SafeOptions = {}): W3bConnector {
     isAvailable: () => isSafeAppContext(),
   }
 }
-
-export default safe

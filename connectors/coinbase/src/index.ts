@@ -49,5 +49,3 @@ export function coinbaseWallet(options: CoinbaseWalletOptions): W3bConnector {
     switchChain: async (chainId: number) => switchEthereumChain(await getProvider(), chainId),
   }
 }
-
-export default coinbaseWallet

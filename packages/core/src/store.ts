@@ -27,7 +27,6 @@ import type {
   W3bState,
   W3bStore,
   W3bObservables,
-  W3bSubjects,
   W3bListener,
   ConnectOptions,
   ConnectResult,
@@ -140,16 +139,6 @@ export function createW3bStore(initialConfig?: Partial<W3bConfig>): W3bStore {
     publicClient,
     error: shared(error$),
     diagnostics,
-  }
-
-  const subjects: W3bSubjects = {
-    status$,
-    accounts$,
-    chainId$,
-    connector$,
-    error$,
-    diagnostics$,
-    config$,
   }
 
   let cachedState: W3bState = buildState()
@@ -326,7 +315,7 @@ export function createW3bStore(initialConfig?: Partial<W3bConfig>): W3bStore {
     }
   }
 
-  const store: W3bStore = {
+  return {
     getState,
     subscribe,
     observables,
@@ -337,27 +326,7 @@ export function createW3bStore(initialConfig?: Partial<W3bConfig>): W3bStore {
     registerConnectors,
     getConnectors,
   }
-
-  // Expose subjects for advanced use / backward compat
-  Object.assign(store, { subjects, _subjects: subjects })
-
-  return store
 }
 
 /** Default singleton store */
 export const w3bStore = createW3bStore()
-
-/** Internal subjects from default store (backward compat) */
-export const _w3bSubjects = (w3bStore as W3bStore & { subjects: W3bSubjects }).subjects
-
-/** Backward-compatible exports */
-export const w3bObservables = w3bStore.observables
-export const w3bFunctions = {
-  connect: w3bStore.connect.bind(w3bStore),
-  disconnect: w3bStore.disconnect.bind(w3bStore),
-  switchChain: w3bStore.switchChain.bind(w3bStore),
-  updateConfig: w3bStore.updateConfig.bind(w3bStore),
-  registerConnectors: w3bStore.registerConnectors.bind(w3bStore),
-  /** @deprecated use connect() */
-  activate: w3bStore.connect.bind(w3bStore),
-}

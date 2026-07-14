@@ -75,5 +75,3 @@ export function walletConnect(options: WalletConnectOptions): W3bConnector {
     },
   }
 }
-
-export default walletConnect

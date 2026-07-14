@@ -102,5 +102,3 @@ export function baseAccount(options: BaseAccountOptions = {}): W3bConnector {
     switchChain: async (chainId: number) => switchEthereumChain(await getProvider(), chainId),
   }
 }
-
-export default baseAccount

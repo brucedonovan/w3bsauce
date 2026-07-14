@@ -9,7 +9,3 @@ export function metaMask(): W3bConnector {
     name: 'MetaMask',
   })
 }
-
-/** @deprecated Use metaMask() instead */
-const provider: W3bConnector = metaMask()
-export default provider

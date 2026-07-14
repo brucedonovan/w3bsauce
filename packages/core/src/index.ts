@@ -1,4 +1,4 @@
-export { createW3bStore, w3bStore, w3bObservables, w3bFunctions } from './store'
+export { createW3bStore, w3bStore } from './store'
 export { defaultConfig, defaultChains } from './config'
 export {
   registerChains,
@@ -20,12 +20,10 @@ export type {
   W3bState,
   W3bStore,
   W3bObservables,
-  W3bSubjects,
   W3bListener,
   ConnectOptions,
   ConnectResult,
   ConnectionStatus,
-  W3bConnectorId,
 } from './types'
 export type {
   EIP1193Provider,

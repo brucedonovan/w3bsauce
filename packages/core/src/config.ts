@@ -16,5 +16,3 @@ export const defaultConfig: W3bConfig = {
   reloadOnNetworkChange: false,
   storageKey: 'w3bsauce.connection',
 }
-
-export default defaultConfig

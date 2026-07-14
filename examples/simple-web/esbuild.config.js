@@ -1,7 +1,4 @@
-// #!/usr/bin/env node
 import esbuildServe from "esbuild-serve";
-// import GlobalsPlugin from "esbuild-plugin-globals";
-// import { nodeExternalsPlugin } from 'esbuild-node-externals';
 
 esbuildServe(
   {

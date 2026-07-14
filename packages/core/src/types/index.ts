@@ -1,5 +1,5 @@
 import type { Address, Chain, PublicClient, WalletClient } from 'viem'
-import type { BehaviorSubject, Observable, Subject } from 'rxjs'
+import type { Observable } from 'rxjs'
 import type { EIP1193Provider } from './eip1193'
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting'
@@ -75,16 +75,6 @@ export interface W3bObservables {
   diagnostics: Observable<string | undefined>
 }
 
-export interface W3bSubjects {
-  status$: BehaviorSubject<ConnectionStatus>
-  accounts$: BehaviorSubject<Address[]>
-  chainId$: BehaviorSubject<number | undefined>
-  connector$: BehaviorSubject<W3bConnector | undefined>
-  error$: Subject<Error>
-  diagnostics$: Subject<string>
-  config$: BehaviorSubject<W3bConfig>
-}
-
 export type W3bListener = (state: W3bState) => void
 export type Unsubscribe = () => void
 
@@ -107,17 +97,6 @@ export interface W3bStore {
   registerConnectors(connectors: W3bConnector[]): void
   /** Get registered connectors */
   getConnectors(): W3bConnector[]
-}
-
-/** @deprecated Use W3bConnector instead */
-export enum W3bConnectorId {
-  metamask = 'metamask',
-  walletconnect = 'walletconnect',
-  injected = 'injected',
-  coinbase = 'coinbase',
-  safe = 'safe',
-  baseAccount = 'baseAccount',
-  privy = 'privy',
 }
 
 export type { EIP1193Provider } from './eip1193'

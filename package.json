@@ -17,7 +17,6 @@
     "clean": "turbo run clean && rm -rf node_modules/.cache"
   },
   "devDependencies": {
-    "lerna": "^8.1.9",
     "tsup": "^8.3.5",
     "turbo": "^2.3.3",
     "typescript": "^5.7.2",

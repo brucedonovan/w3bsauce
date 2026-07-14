@@ -30,8 +30,7 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // src/index.ts
 var index_exports = {};
 __export(index_exports, {
-  coinbaseWallet: () => coinbaseWallet,
-  default: () => index_default
+  coinbaseWallet: () => coinbaseWallet
 });
 module.exports = __toCommonJS(index_exports);
 var import_core = require("@w3bsauce/core");
@@ -72,7 +71,6 @@ function coinbaseWallet(options) {
     switchChain: async (chainId) => (0, import_core.switchEthereumChain)(await getProvider(), chainId)
   };
 }
-var index_default = coinbaseWallet;
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   coinbaseWallet

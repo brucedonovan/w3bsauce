@@ -37,9 +37,7 @@ function coinbaseWallet(options) {
     switchChain: async (chainId) => switchEthereumChain(await getProvider(), chainId)
   };
 }
-var index_default = coinbaseWallet;
 export {
-  coinbaseWallet,
-  index_default as default
+  coinbaseWallet
 };
 //# sourceMappingURL=index.js.map

@@ -77,5 +77,3 @@ export function privy(adapter: PrivyAdapter): W3bConnector {
     isAvailable: () => true,
   }
 }
-
-export default privy
