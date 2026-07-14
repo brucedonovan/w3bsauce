@@ -1,6 +1,6 @@
-import type { W3bConnector, ConnectOptions, ConnectResult } from '@w3bsauce/core'
+import type { W3bConnector, ConnectOptions } from '@w3bsauce/core'
 import type { EIP1193Provider } from '@w3bsauce/core'
-import { requestAccounts, getChainId, switchEthereumChain } from '@w3bsauce/core'
+import { connectAccounts, switchEthereumChain } from '@w3bsauce/core'
 
 export interface CoinbaseWalletOptions {
   appName: string
@@ -41,24 +41,12 @@ export function coinbaseWallet(options: CoinbaseWalletOptions): W3bConnector {
     icon: 'https://avatars.githubusercontent.com/u/18060244?s=280&v=4',
     rdns: 'com.coinbase.wallet',
     getProvider,
-    connect: async (opts?: ConnectOptions): Promise<ConnectResult> => {
-      const p = await getProvider()
-      const accounts = (await requestAccounts(p)) as `0x${string}`[]
-      let chainId = await getChainId(p)
-      if (opts?.chainId && opts.chainId !== chainId) {
-        await switchEthereumChain(p, opts.chainId)
-        chainId = opts.chainId
-      }
-      return { accounts, chainId }
-    },
+    connect: async (options?: ConnectOptions) => connectAccounts(await getProvider(), options),
     disconnect: async () => {
       provider = undefined
       sdk = undefined
     },
-    switchChain: async (chainId: number) => {
-      const p = await getProvider()
-      await switchEthereumChain(p, chainId)
-    },
+    switchChain: async (chainId: number) => switchEthereumChain(await getProvider(), chainId),
   }
 }
 

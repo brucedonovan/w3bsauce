@@ -1,5 +1,5 @@
 // src/index.ts
-import { requestAccounts, getChainId, switchEthereumChain } from "@w3bsauce/core";
+import { connectAccounts, switchEthereumChain } from "@w3bsauce/core";
 var coinbaseSdk;
 async function loadCoinbaseSdk() {
   if (!coinbaseSdk) {
@@ -29,24 +29,12 @@ function coinbaseWallet(options) {
     icon: "https://avatars.githubusercontent.com/u/18060244?s=280&v=4",
     rdns: "com.coinbase.wallet",
     getProvider,
-    connect: async (opts) => {
-      const p = await getProvider();
-      const accounts = await requestAccounts(p);
-      let chainId = await getChainId(p);
-      if (opts?.chainId && opts.chainId !== chainId) {
-        await switchEthereumChain(p, opts.chainId);
-        chainId = opts.chainId;
-      }
-      return { accounts, chainId };
-    },
+    connect: async (options2) => connectAccounts(await getProvider(), options2),
     disconnect: async () => {
       provider = void 0;
       sdk = void 0;
     },
-    switchChain: async (chainId) => {
-      const p = await getProvider();
-      await switchEthereumChain(p, chainId);
-    }
+    switchChain: async (chainId) => switchEthereumChain(await getProvider(), chainId)
   };
 }
 var index_default = coinbaseWallet;

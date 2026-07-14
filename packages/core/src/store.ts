@@ -6,6 +6,7 @@ import {
   shareReplay,
   skipWhile,
   distinctUntilChanged,
+  type Observable,
 } from 'rxjs'
 import {
   createWalletClient,
@@ -58,6 +59,11 @@ function clearPersistedConnection(key: string): void {
   localStorage.removeItem(key)
 }
 
+/** Replay the latest value to every subscriber, tearing down the source when unused. */
+function shared<T>(source: Observable<T>): Observable<T> {
+  return source.pipe(shareReplay({ bufferSize: 1, refCount: true }))
+}
+
 export function createW3bStore(initialConfig?: Partial<W3bConfig>): W3bStore {
   const config$ = new BehaviorSubject<W3bConfig>({ ...defaultConfig, ...initialConfig })
 
@@ -79,56 +85,60 @@ export function createW3bStore(initialConfig?: Partial<W3bConfig>): W3bStore {
   let activeProvider: EIP1193Provider | undefined
   const listeners = new Set<W3bListener>()
 
-  const address = accounts$.pipe(
-    map((accs) => (accs.length > 0 ? accs[0] : undefined)),
-    distinctUntilChanged(),
-    shareReplay({ bufferSize: 1, refCount: true }),
+  const address = shared(
+    accounts$.pipe(
+      map((accounts) => accounts[0]),
+      distinctUntilChanged(),
+    ),
   )
 
-  const connectorId = connector$.pipe(
-    map((c) => c?.id),
-    distinctUntilChanged(),
-    shareReplay({ bufferSize: 1, refCount: true }),
+  const connectorId = shared(
+    connector$.pipe(
+      map((connector) => connector?.id),
+      distinctUntilChanged(),
+    ),
   )
 
-  const walletClient = combineLatest([accounts$, chainId$]).pipe(
-    map(([accs, cid]) => {
-      if (!accs.length || !cid || !activeProvider) return undefined
-      const chain = config$.value.chains.find((c) => c.id === cid)
-      if (!chain) return undefined
-      return createWalletClient({
-        account: accs[0],
-        chain,
-        transport: custom(activeProvider),
-      })
-    }),
-    shareReplay({ bufferSize: 1, refCount: true }),
+  const walletClient = shared(
+    combineLatest([accounts$, chainId$]).pipe(
+      map(([accounts, chainId]) => {
+        if (!accounts.length || !chainId || !activeProvider) return undefined
+        const chain = config$.value.chains.find((c) => c.id === chainId)
+        if (!chain) return undefined
+        return createWalletClient({
+          account: accounts[0],
+          chain,
+          transport: custom(activeProvider),
+        })
+      }),
+    ),
   )
 
-  const publicClient = combineLatest([chainId$, config$]).pipe(
-    map(([cid, cfg]) => {
-      if (!cid) return undefined
-      return createChainPublicClient(cid, cfg.rpcUrls?.[cid])
-    }),
-    shareReplay({ bufferSize: 1, refCount: true }),
+  const publicClient = shared(
+    combineLatest([chainId$, config$]).pipe(
+      map(([chainId, config]) =>
+        chainId ? createChainPublicClient(chainId, config.rpcUrls?.[chainId]) : undefined,
+      ),
+    ),
   )
 
-  const diagnostics = combineLatest([diagnostics$, config$]).pipe(
-    skipWhile(([, cfg]) => !cfg.showDiagnostics),
-    map(([msg]) => msg),
-    shareReplay({ bufferSize: 1, refCount: true }),
+  const diagnostics = shared(
+    combineLatest([diagnostics$, config$]).pipe(
+      skipWhile(([, config]) => !config.showDiagnostics),
+      map(([message]) => message),
+    ),
   )
 
   const observables: W3bObservables = {
-    status: status$.pipe(shareReplay({ bufferSize: 1, refCount: true })),
-    accounts: accounts$.pipe(shareReplay({ bufferSize: 1, refCount: true })),
+    status: shared(status$),
+    accounts: shared(accounts$),
     address,
-    chainId: chainId$.pipe(shareReplay({ bufferSize: 1, refCount: true })),
-    connector: connector$.pipe(shareReplay({ bufferSize: 1, refCount: true })),
+    chainId: shared(chainId$),
+    connector: shared(connector$),
     connectorId,
     walletClient,
     publicClient,
-    error: error$.pipe(shareReplay({ bufferSize: 1, refCount: true })),
+    error: shared(error$),
     diagnostics,
   }
 
@@ -180,29 +190,29 @@ export function createW3bStore(initialConfig?: Partial<W3bConfig>): W3bStore {
   function setupProviderListeners(provider: EIP1193Provider): void {
     detachListeners?.()
     detachListeners = attachProviderListeners(provider, {
-      onAccountsChanged: (accs) => {
-        accounts$.next(accs as Address[])
-        if (accs.length === 0) {
+      onAccountsChanged: (accounts) => {
+        accounts$.next(accounts as Address[])
+        if (accounts.length === 0) {
           status$.next('disconnected')
           connector$.next(undefined)
         }
-        log(`Account changed: ${accs.join(', ')}`)
+        log(`Account changed: ${accounts.join(', ')}`)
       },
-      onChainChanged: (cid) => {
-        chainId$.next(cid)
-        log(`Network changed: ${cid}`)
+      onChainChanged: (chainId) => {
+        chainId$.next(chainId)
+        log(`Network changed: ${chainId}`)
         if (config$.value.reloadOnNetworkChange && typeof window !== 'undefined') {
           window.location.reload()
         }
       },
       onConnect: (info) => log(`Connected: chain ${info.chainId}`),
-      onDisconnect: (err) => {
-        log(`Disconnected: ${err.message}`)
+      onDisconnect: (error) => {
+        log(`Disconnected: ${error.message}`)
         status$.next('disconnected')
         connector$.next(undefined)
         accounts$.next([])
       },
-      onMessage: (msg) => log(`Message: ${msg.type}`),
+      onMessage: (message) => log(`Message: ${message.type}`),
     })
   }
 
@@ -237,10 +247,7 @@ export function createW3bStore(initialConfig?: Partial<W3bConfig>): W3bStore {
   }
 
   async function disconnect(): Promise<void> {
-    const conn = connector$.value
-    if (conn) {
-      await conn.disconnect()
-    }
+    await connector$.value?.disconnect()
     detachListeners?.()
     activeProvider = undefined
     accounts$.next([])
@@ -252,18 +259,19 @@ export function createW3bStore(initialConfig?: Partial<W3bConfig>): W3bStore {
   }
 
   async function switchChain(targetChainId: number): Promise<void> {
-    const conn = connector$.value
-    if (!conn) throw new Error('No active connector')
+    const connector = connector$.value
+    if (!connector) throw new Error('No active connector')
 
-    if (conn.switchChain) {
-      await conn.switchChain(targetChainId)
+    if (connector.switchChain) {
+      await connector.switchChain(targetChainId)
     } else if (activeProvider) {
       const chain = config$.value.chains.find((c) => c.id === targetChainId)
       try {
         await switchEthereumChain(activeProvider, targetChainId)
       } catch (err: unknown) {
-        const e = err as { code?: number }
-        if (e.code === 4902 && chain) {
+        // 4902 = chain not yet added to the wallet; add it, then it becomes current.
+        const code = (err as { code?: number }).code
+        if (code === 4902 && chain) {
           await addEthereumChain(activeProvider, {
             chainId: chain.id,
             chainName: chain.name,

@@ -8,59 +8,41 @@ export type EventHandlers = {
   onMessage: (message: ProviderMessage) => void
 }
 
-const listenerMaps = new WeakMap<EIP1193Provider, Map<string, (...args: unknown[]) => void>>()
-
-function getListenerMap(provider: EIP1193Provider): Map<string, (...args: unknown[]) => void> {
-  let map = listenerMaps.get(provider)
-  if (!map) {
-    map = new Map()
-    listenerMaps.set(provider, map)
-  }
-  return map
-}
-
+/** Subscribe to the five EIP-1193 provider events. Returns a cleanup function. */
 export function attachProviderListeners(
   provider: EIP1193Provider,
   handlers: EventHandlers,
 ): () => void {
-  const map = getListenerMap(provider)
+  // Map each event name to a wrapper that adapts the raw payload to our handler.
+  const wrappers: Record<string, (...args: unknown[]) => void> = {
+    accountsChanged: (accounts) => handlers.onAccountsChanged(accounts as string[]),
+    chainChanged: (chainId) => handlers.onChainChanged(parseInt(chainId as string, 16)),
+    connect: (info) => handlers.onConnect(info as ProviderConnectInfo),
+    disconnect: (error) => handlers.onDisconnect(error as ProviderRpcError),
+    message: (message) => handlers.onMessage(message as ProviderMessage),
+  }
 
-  const accountsChanged = (accounts: string[]) => handlers.onAccountsChanged(accounts)
-  const chainChanged = (chainId: string) => handlers.onChainChanged(parseInt(chainId, 16))
-  const connect = (info: ProviderConnectInfo) => handlers.onConnect(info)
-  const disconnect = (error: ProviderRpcError) => handlers.onDisconnect(error)
-  const message = (msg: ProviderMessage) => handlers.onMessage(msg)
+  // The provider's on/removeListener overloads are keyed to literal event
+  // names; bind string-accepting references so we can iterate generically.
+  type Listen = (event: string, listener: (...args: unknown[]) => void) => void
+  const on = provider.on.bind(provider) as Listen
+  const removeListener = provider.removeListener.bind(provider) as Listen
 
-  map.set('accountsChanged', accountsChanged as (...args: unknown[]) => void)
-  map.set('chainChanged', chainChanged as (...args: unknown[]) => void)
-  map.set('connect', connect as (...args: unknown[]) => void)
-  map.set('disconnect', disconnect as (...args: unknown[]) => void)
-  map.set('message', message as (...args: unknown[]) => void)
-
-  provider.on('accountsChanged', accountsChanged as (...args: unknown[]) => void)
-  provider.on('chainChanged', chainChanged as (...args: unknown[]) => void)
-  provider.on('connect', connect as (...args: unknown[]) => void)
-  provider.on('disconnect', disconnect as (...args: unknown[]) => void)
-  provider.on('message', message as (...args: unknown[]) => void)
+  for (const [event, wrapper] of Object.entries(wrappers)) on(event, wrapper)
 
   return () => {
-    provider.removeListener('accountsChanged', accountsChanged as (...args: unknown[]) => void)
-    provider.removeListener('chainChanged', chainChanged as (...args: unknown[]) => void)
-    provider.removeListener('connect', connect as (...args: unknown[]) => void)
-    provider.removeListener('disconnect', disconnect as (...args: unknown[]) => void)
-    provider.removeListener('message', message as (...args: unknown[]) => void)
-    map.clear()
+    for (const [event, wrapper] of Object.entries(wrappers)) removeListener(event, wrapper)
   }
 }
 
 export async function requestAccounts(provider: EIP1193Provider): Promise<string[]> {
-  const result = await provider.request({ method: 'eth_requestAccounts', params: [] })
-  return result as string[]
+  const accounts = await provider.request({ method: 'eth_requestAccounts', params: [] })
+  return accounts as string[]
 }
 
 export async function getChainId(provider: EIP1193Provider): Promise<number> {
-  const result = await provider.request({ method: 'eth_chainId', params: [] })
-  return parseInt(result as string, 16)
+  const chainId = await provider.request({ method: 'eth_chainId', params: [] })
+  return parseInt(chainId as string, 16)
 }
 
 export async function switchEthereumChain(
@@ -75,16 +57,33 @@ export async function switchEthereumChain(
 
 export async function addEthereumChain(
   provider: EIP1193Provider,
-  chain: { chainId: number; chainName: string; rpcUrls: string[]; nativeCurrency: { name: string; symbol: string; decimals: number }; blockExplorerUrls?: string[] },
+  chain: {
+    chainId: number
+    chainName: string
+    rpcUrls: string[]
+    nativeCurrency: { name: string; symbol: string; decimals: number }
+    blockExplorerUrls?: string[]
+  },
 ): Promise<void> {
   await provider.request({
     method: 'wallet_addEthereumChain',
-    params: [{
-      chainId: `0x${chain.chainId.toString(16)}`,
-      chainName: chain.chainName,
-      rpcUrls: chain.rpcUrls,
-      nativeCurrency: chain.nativeCurrency,
-      blockExplorerUrls: chain.blockExplorerUrls,
-    }],
+    params: [{ ...chain, chainId: `0x${chain.chainId.toString(16)}` }],
   })
+}
+
+/**
+ * Shared connector flow: request accounts, then switch chain if the caller
+ * asked for one that differs from the wallet's current chain.
+ */
+export async function connectAccounts(
+  provider: EIP1193Provider,
+  options?: { chainId?: number },
+): Promise<{ accounts: `0x${string}`[]; chainId: number }> {
+  const accounts = (await requestAccounts(provider)) as `0x${string}`[]
+  let chainId = await getChainId(provider)
+  if (options?.chainId && options.chainId !== chainId) {
+    await switchEthereumChain(provider, options.chainId)
+    chainId = options.chainId
+  }
+  return { accounts, chainId }
 }

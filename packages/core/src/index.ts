@@ -12,6 +12,7 @@ export {
   getChainId,
   switchEthereumChain,
   addEthereumChain,
+  connectAccounts,
 } from './eip1193'
 export type {
   W3bConnector,

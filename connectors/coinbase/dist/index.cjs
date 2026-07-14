@@ -64,24 +64,12 @@ function coinbaseWallet(options) {
     icon: "https://avatars.githubusercontent.com/u/18060244?s=280&v=4",
     rdns: "com.coinbase.wallet",
     getProvider,
-    connect: async (opts) => {
-      const p = await getProvider();
-      const accounts = await (0, import_core.requestAccounts)(p);
-      let chainId = await (0, import_core.getChainId)(p);
-      if (opts?.chainId && opts.chainId !== chainId) {
-        await (0, import_core.switchEthereumChain)(p, opts.chainId);
-        chainId = opts.chainId;
-      }
-      return { accounts, chainId };
-    },
+    connect: async (options2) => (0, import_core.connectAccounts)(await getProvider(), options2),
     disconnect: async () => {
       provider = void 0;
       sdk = void 0;
     },
-    switchChain: async (chainId) => {
-      const p = await getProvider();
-      await (0, import_core.switchEthereumChain)(p, chainId);
-    }
+    switchChain: async (chainId) => (0, import_core.switchEthereumChain)(await getProvider(), chainId)
   };
 }
 var index_default = coinbaseWallet;

@@ -1,10 +1,10 @@
-import type { W3bConnector, ConnectOptions, ConnectResult } from '@w3bsauce/core'
+import type { W3bConnector, ConnectOptions } from '@w3bsauce/core'
 import type {
   EIP1193Provider,
   EIP6963ProviderDetail,
   EIP6963AnnounceProviderEvent,
 } from '@w3bsauce/core'
-import { requestAccounts, getChainId, switchEthereumChain } from '@w3bsauce/core'
+import { connectAccounts, switchEthereumChain } from '@w3bsauce/core'
 
 export interface InjectedConnectorOptions {
   /** Filter to a specific wallet rdns (e.g. 'io.metamask') */
@@ -17,157 +17,87 @@ export interface InjectedConnectorOptions {
 
 /** Discover all EIP-6963 announced providers */
 export function discoverEIP6963Providers(timeout = 300): Promise<EIP6963ProviderDetail[]> {
-  return new Promise((resolve) => {
-    const providers: EIP6963ProviderDetail[] = []
+  if (typeof window === 'undefined') return Promise.resolve([])
 
-    const handler = (event: Event) => {
-      const detail = (event as EIP6963AnnounceProviderEvent).detail
-      if (detail && !providers.some((p) => p.info.uuid === detail.info.uuid)) {
-        providers.push(detail)
+  return new Promise((resolve) => {
+    const found: EIP6963ProviderDetail[] = []
+
+    const onAnnounce = (event: Event) => {
+      const { detail } = event as EIP6963AnnounceProviderEvent
+      if (detail && !found.some((d) => d.info.uuid === detail.info.uuid)) {
+        found.push(detail)
       }
     }
 
-    if (typeof window === 'undefined') {
-      resolve([])
-      return
-    }
-
-    window.addEventListener('eip6963:announceProvider', handler)
+    window.addEventListener('eip6963:announceProvider', onAnnounce)
     window.dispatchEvent(new Event('eip6963:requestProvider'))
 
     setTimeout(() => {
-      window.removeEventListener('eip6963:announceProvider', handler)
-      resolve(providers)
+      window.removeEventListener('eip6963:announceProvider', onAnnounce)
+      resolve(found)
     }, timeout)
   })
 }
 
-/** Get legacy window.ethereum as fallback */
+/** Legacy window.ethereum, used as a fallback when no EIP-6963 wallet responds */
 function getLegacyProvider(): EIP1193Provider | undefined {
   if (typeof window === 'undefined') return undefined
-  const win = window as unknown as { ethereum?: EIP1193Provider }
-  return win.ethereum
+  return (window as unknown as { ethereum?: EIP1193Provider }).ethereum
 }
 
-function createConnectorFromDetail(
-  detail: EIP6963ProviderDetail,
-  options?: InjectedConnectorOptions,
-): W3bConnector {
+/** Build a connector around an already-discovered EIP-6963 wallet */
+function connectorFromDetail(detail: EIP6963ProviderDetail): W3bConnector {
   const { info, provider } = detail
-
   return {
-    id: options?.id ?? info.rdns,
-    name: options?.name ?? info.name,
+    id: info.rdns,
+    name: info.name,
     icon: info.icon,
     rdns: info.rdns,
     getProvider: async () => provider,
-    connect: async (opts?: ConnectOptions): Promise<ConnectResult> => {
-      const accounts = (await requestAccounts(provider)) as `0x${string}`[]
-      let chainId = await getChainId(provider)
-      if (opts?.chainId && opts.chainId !== chainId) {
-        await switchEthereumChain(provider, opts.chainId)
-        chainId = opts.chainId
-      }
-      return { accounts, chainId }
-    },
+    connect: (options?: ConnectOptions) => connectAccounts(provider, options),
     disconnect: async () => {},
-    switchChain: async (chainId: number) => {
-      await switchEthereumChain(provider, chainId)
-    },
+    switchChain: (chainId: number) => switchEthereumChain(provider, chainId),
     isAvailable: () => true,
   }
 }
 
-/** Create a single injected connector for a specific EIP-6963 wallet */
+/**
+ * Create a single injected connector. With `rdns` it targets one EIP-6963
+ * wallet; without it, the first announced wallet (or legacy window.ethereum).
+ */
 export function injected(options?: InjectedConnectorOptions): W3bConnector {
-  let cachedDetail: EIP6963ProviderDetail | undefined
-  let cachedProvider: EIP1193Provider | undefined
+  const { rdns, id, name } = options ?? {}
+  let provider: EIP1193Provider | undefined
 
   const resolveProvider = async (): Promise<EIP1193Provider> => {
-    if (cachedProvider) return cachedProvider
-
+    if (provider) return provider
     const discovered = await discoverEIP6963Providers()
-    if (options?.rdns) {
-      cachedDetail = discovered.find((d) => d.info.rdns === options.rdns)
-    } else {
-      cachedDetail = discovered[0]
-    }
-
-    if (cachedDetail) {
-      cachedProvider = cachedDetail.provider
-      return cachedProvider
-    }
-
-    const legacy = getLegacyProvider()
-    if (legacy) {
-      cachedProvider = legacy
-      return legacy
-    }
-
-    throw new Error('No injected wallet found')
-  }
-
-  if (options?.rdns) {
-    return {
-      id: options.id ?? options.rdns,
-      name: options.name ?? options.rdns,
-      rdns: options.rdns,
-      getProvider: resolveProvider,
-      connect: async (opts?: ConnectOptions) => {
-        const provider = await resolveProvider()
-        const accounts = (await requestAccounts(provider)) as `0x${string}`[]
-        let chainId = await getChainId(provider)
-        if (opts?.chainId && opts.chainId !== chainId) {
-          await switchEthereumChain(provider, opts.chainId)
-          chainId = opts.chainId
-        }
-        return { accounts, chainId }
-      },
-      disconnect: async () => { cachedProvider = undefined },
-      switchChain: async (chainId: number) => {
-        const provider = await resolveProvider()
-        await switchEthereumChain(provider, chainId)
-      },
-      isAvailable: async () => {
-        const discovered = await discoverEIP6963Providers()
-        return discovered.some((d) => d.info.rdns === options.rdns) || !!getLegacyProvider()
-      },
-    }
+    const match = rdns ? discovered.find((d) => d.info.rdns === rdns) : discovered[0]
+    provider = match?.provider ?? getLegacyProvider()
+    if (!provider) throw new Error('No injected wallet found')
+    return provider
   }
 
   return {
-    id: options?.id ?? 'injected',
-    name: options?.name ?? 'Browser Wallet',
+    id: id ?? rdns ?? 'injected',
+    name: name ?? rdns ?? 'Browser Wallet',
+    rdns,
     getProvider: resolveProvider,
-    connect: async (opts?: ConnectOptions) => {
-      const provider = await resolveProvider()
-      const accounts = (await requestAccounts(provider)) as `0x${string}`[]
-      let chainId = await getChainId(provider)
-      if (opts?.chainId && opts.chainId !== chainId) {
-        await switchEthereumChain(provider, opts.chainId)
-        chainId = opts.chainId
-      }
-      return { accounts, chainId }
-    },
-    disconnect: async () => { cachedProvider = undefined },
-    switchChain: async (chainId: number) => {
-      const provider = await resolveProvider()
-      await switchEthereumChain(provider, chainId)
-    },
+    connect: async (options?: ConnectOptions) => connectAccounts(await resolveProvider(), options),
+    disconnect: async () => { provider = undefined },
+    switchChain: async (chainId: number) => switchEthereumChain(await resolveProvider(), chainId),
+    isAvailable: rdns
+      ? async () => {
+          const discovered = await discoverEIP6963Providers()
+          return discovered.some((d) => d.info.rdns === rdns) || !!getLegacyProvider()
+        }
+      : undefined,
   }
 }
 
-/** Discover and return connectors for all announced EIP-6963 wallets */
+/** Discover connectors for every announced EIP-6963 wallet (falls back to legacy) */
 export async function discoverInjectedConnectors(): Promise<W3bConnector[]> {
   const details = await discoverEIP6963Providers()
-  if (details.length > 0) {
-    return details.map((d) => createConnectorFromDetail(d))
-  }
-
-  const legacy = getLegacyProvider()
-  if (legacy) {
-    return [injected({ id: 'injected', name: 'Browser Wallet' })]
-  }
-
-  return []
+  if (details.length > 0) return details.map(connectorFromDetail)
+  return getLegacyProvider() ? [injected()] : []
 }

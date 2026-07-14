@@ -27,140 +27,73 @@ __export(index_exports, {
 module.exports = __toCommonJS(index_exports);
 var import_core = require("@w3bsauce/core");
 function discoverEIP6963Providers(timeout = 300) {
+  if (typeof window === "undefined") return Promise.resolve([]);
   return new Promise((resolve) => {
-    const providers = [];
-    const handler = (event) => {
-      const detail = event.detail;
-      if (detail && !providers.some((p) => p.info.uuid === detail.info.uuid)) {
-        providers.push(detail);
+    const found = [];
+    const onAnnounce = (event) => {
+      const { detail } = event;
+      if (detail && !found.some((d) => d.info.uuid === detail.info.uuid)) {
+        found.push(detail);
       }
     };
-    if (typeof window === "undefined") {
-      resolve([]);
-      return;
-    }
-    window.addEventListener("eip6963:announceProvider", handler);
+    window.addEventListener("eip6963:announceProvider", onAnnounce);
     window.dispatchEvent(new Event("eip6963:requestProvider"));
     setTimeout(() => {
-      window.removeEventListener("eip6963:announceProvider", handler);
-      resolve(providers);
+      window.removeEventListener("eip6963:announceProvider", onAnnounce);
+      resolve(found);
     }, timeout);
   });
 }
 function getLegacyProvider() {
   if (typeof window === "undefined") return void 0;
-  const win = window;
-  return win.ethereum;
+  return window.ethereum;
 }
-function createConnectorFromDetail(detail, options) {
+function connectorFromDetail(detail) {
   const { info, provider } = detail;
   return {
-    id: options?.id ?? info.rdns,
-    name: options?.name ?? info.name,
+    id: info.rdns,
+    name: info.name,
     icon: info.icon,
     rdns: info.rdns,
     getProvider: async () => provider,
-    connect: async (opts) => {
-      const accounts = await (0, import_core.requestAccounts)(provider);
-      let chainId = await (0, import_core.getChainId)(provider);
-      if (opts?.chainId && opts.chainId !== chainId) {
-        await (0, import_core.switchEthereumChain)(provider, opts.chainId);
-        chainId = opts.chainId;
-      }
-      return { accounts, chainId };
-    },
+    connect: (options) => (0, import_core.connectAccounts)(provider, options),
     disconnect: async () => {
     },
-    switchChain: async (chainId) => {
-      await (0, import_core.switchEthereumChain)(provider, chainId);
-    },
+    switchChain: (chainId) => (0, import_core.switchEthereumChain)(provider, chainId),
     isAvailable: () => true
   };
 }
 function injected(options) {
-  let cachedDetail;
-  let cachedProvider;
+  const { rdns, id, name } = options ?? {};
+  let provider;
   const resolveProvider = async () => {
-    if (cachedProvider) return cachedProvider;
+    if (provider) return provider;
     const discovered = await discoverEIP6963Providers();
-    if (options?.rdns) {
-      cachedDetail = discovered.find((d) => d.info.rdns === options.rdns);
-    } else {
-      cachedDetail = discovered[0];
-    }
-    if (cachedDetail) {
-      cachedProvider = cachedDetail.provider;
-      return cachedProvider;
-    }
-    const legacy = getLegacyProvider();
-    if (legacy) {
-      cachedProvider = legacy;
-      return legacy;
-    }
-    throw new Error("No injected wallet found");
+    const match = rdns ? discovered.find((d) => d.info.rdns === rdns) : discovered[0];
+    provider = match?.provider ?? getLegacyProvider();
+    if (!provider) throw new Error("No injected wallet found");
+    return provider;
   };
-  if (options?.rdns) {
-    return {
-      id: options.id ?? options.rdns,
-      name: options.name ?? options.rdns,
-      rdns: options.rdns,
-      getProvider: resolveProvider,
-      connect: async (opts) => {
-        const provider = await resolveProvider();
-        const accounts = await (0, import_core.requestAccounts)(provider);
-        let chainId = await (0, import_core.getChainId)(provider);
-        if (opts?.chainId && opts.chainId !== chainId) {
-          await (0, import_core.switchEthereumChain)(provider, opts.chainId);
-          chainId = opts.chainId;
-        }
-        return { accounts, chainId };
-      },
-      disconnect: async () => {
-        cachedProvider = void 0;
-      },
-      switchChain: async (chainId) => {
-        const provider = await resolveProvider();
-        await (0, import_core.switchEthereumChain)(provider, chainId);
-      },
-      isAvailable: async () => {
-        const discovered = await discoverEIP6963Providers();
-        return discovered.some((d) => d.info.rdns === options.rdns) || !!getLegacyProvider();
-      }
-    };
-  }
   return {
-    id: options?.id ?? "injected",
-    name: options?.name ?? "Browser Wallet",
+    id: id ?? rdns ?? "injected",
+    name: name ?? rdns ?? "Browser Wallet",
+    rdns,
     getProvider: resolveProvider,
-    connect: async (opts) => {
-      const provider = await resolveProvider();
-      const accounts = await (0, import_core.requestAccounts)(provider);
-      let chainId = await (0, import_core.getChainId)(provider);
-      if (opts?.chainId && opts.chainId !== chainId) {
-        await (0, import_core.switchEthereumChain)(provider, opts.chainId);
-        chainId = opts.chainId;
-      }
-      return { accounts, chainId };
-    },
+    connect: async (options2) => (0, import_core.connectAccounts)(await resolveProvider(), options2),
     disconnect: async () => {
-      cachedProvider = void 0;
+      provider = void 0;
     },
-    switchChain: async (chainId) => {
-      const provider = await resolveProvider();
-      await (0, import_core.switchEthereumChain)(provider, chainId);
-    }
+    switchChain: async (chainId) => (0, import_core.switchEthereumChain)(await resolveProvider(), chainId),
+    isAvailable: rdns ? async () => {
+      const discovered = await discoverEIP6963Providers();
+      return discovered.some((d) => d.info.rdns === rdns) || !!getLegacyProvider();
+    } : void 0
   };
 }
 async function discoverInjectedConnectors() {
   const details = await discoverEIP6963Providers();
-  if (details.length > 0) {
-    return details.map((d) => createConnectorFromDetail(d));
-  }
-  const legacy = getLegacyProvider();
-  if (legacy) {
-    return [injected({ id: "injected", name: "Browser Wallet" })];
-  }
-  return [];
+  if (details.length > 0) return details.map(connectorFromDetail);
+  return getLegacyProvider() ? [injected()] : [];
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
